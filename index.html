@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vigenère Cipher (EN / RU / UK)</title>
+<style>
+body {
+  font-family: system-ui, sans-serif;
+  background: #121212;
+  color: #eee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.5rem;
+}
+h1 {
+  color: #5dfc9d;
+  margin-bottom: .5rem;
+}
+textarea, input, select {
+  background: #1e1e1e;
+  color: #fff;
+  border: 1px solid #555;
+  border-radius: 8px;
+  padding: .5rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+textarea { resize: vertical; height: 100px; }
+button {
+  background: #5dfc9d;
+  color: #000;
+  border: none;
+  border-radius: 8px;
+  padding: .6rem 1rem;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background .2s;
+}
+button:hover { background: #7cffb4; }
+.container {
+  max-width: 600px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: .8rem;
+}
+.result {
+  white-space: pre-wrap;
+  background: #181818;
+  padding: .8rem;
+  border-radius: 8px;
+  border: 1px solid #444;
+  min-height: 80px;
+}
+footer {
+  margin-top: 1rem;
+  font-size: .8rem;
+  color: #999;
+}
+</style>
+</head>
+<body>
+  <h1>🔐 Шифр Віженера</h1>
+  <div class="container">
+    <label>Абетка:
+      <select id="alphabet">
+        <option value="en">English (A–Z)</option>
+        <option value="uk">Українська (А–Я, Ґ, Є, І, Ї)</option>
+        <option value="ru">Русский (А–Я, Ё)</option>
+      </select>
+    </label>
+
+    <label>Ключ: <input id="key" placeholder="Введи ключ..."></label>
+    <label>Текст:</label>
+    <textarea id="text" placeholder="Введи текст для шифрування або розшифрування..."></textarea>
+
+    <div style="display:flex; gap:.5rem;">
+      <button onclick="process('encode')">🔒 Зашифрувати</button>
+      <button onclick="process('decode')">🔓 Розшифрувати</button>
+    </div>
+
+    <div id="result" class="result"></div>
+  </div>
+
+  <footer>Працює офлайн. Використовуйте один і той самий ключ для за/розшифрування.</footer>
+
+<script>
+// --- Шифр Віженера з підтримкою EN / RU / UK ---
+const ALPHABETS = {
+  en: {
+    lower: 'abcdefghijklmnopqrstuvwxyz',
+    upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+  },
+  ru: {
+    lower: 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя',
+    upper: 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'
+  },
+  uk: {
+    lower: 'абвгґдеєжзийіїйклмнопрстуфхцчшщьюя',
+    upper: 'АБВГҐДЕЄЖЗИЙІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ'
+  }
+};
+
+function getAlpha(al) {
+  const a = ALPHABETS[al];
+  return { lower: a.lower.split(''), upper: a.upper.split(''), size: a.lower.length };
+}
+
+function vigenere(text, key, mode = 'encode', alphabet = 'en') {
+  const alpha = getAlpha(alphabet);
+  const keyIndices = key.split('').map(k=>{
+    const i = alpha.lower.indexOf(k.toLowerCase());
+    return i>=0 ? i : null;
+  }).filter(i=>i!==null);
+  if (!keyIndices.length) return '❌ Ключ не містить літер з вибраної абетки!';
+  let ki = 0;
+  return [...text].map(ch=>{
+    const li = alpha.lower.indexOf(ch);
+    const ui = alpha.upper.indexOf(ch);
+    if (li===-1 && ui===-1) return ch;
+    const k = keyIndices[ki++ % keyIndices.length];
+    const n = alpha.size;
+    const bi = li!==-1? li : ui;
+    const res = mode==='encode'
+      ? (bi + k) % n
+      : (bi - k + n) % n;
+    return li!==-1 ? alpha.lower[res] : alpha.upper[res];
+  }).join('');
+}
+
+function process(mode){
+  const text = document.getElementById('text').value;
+  const key = document.getElementById('key').value;
+  const alphabet = document.getElementById('alphabet').value;
+  const result = vigenere(text, key, mode, alphabet);
+  document.getElementById('result').textContent = result;
+}
+</script>
+</body>
+</html>
